@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Real Life RPG</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', sans-serif; background: #08080f; color: #f0f0ff; min-height: 100vh; }
+    .app { max-width: 480px; margin: 0 auto; padding: 20px 16px 90px; }
+    h1 { font-size: 26px; color: #c4b5fd; margin-bottom: 2px; }
+    .subtitle { color: #6b6b9a; font-size: 13px; margin-bottom: 20px; }
+
+    /* Bottom Nav */
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #0f0f20; border-top: 1px solid #2a2a4a; display: flex; justify-content: space-around; padding: 10px 0 14px; z-index: 50; }
+    .nav-btn { background: none; border: none; color: #5a5a8a; font-size: 11px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 16px; border-radius: 8px; }
+    .nav-btn .icon { font-size: 22px; }
+    .nav-btn.active { color: #c4b5fd; }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* Card */
+    .card { background: #12122a; border: 1px solid #2a2a4a; border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+    .card-title { font-size: 11px; color: #7070aa; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 14px; font-weight: 600; }
+
+    /* Character */
+    .char-header { display: flex; align-items: center; gap: 16px; }
+    .avatar { width: 76px; height: 76px; border-radius: 50%; background: #1e0a50; border: 2px solid #7c3aed; display: flex; align-items: center; justify-content: center; font-size: 40px; cursor: pointer; flex-shrink: 0; }
+    .avatar:hover { border-color: #c4b5fd; }
+    .char-name { font-size: 22px; font-weight: 700; color: #ffffff; }
+    .char-class { color: #9090c0; font-size: 13px; margin-top: 3px; }
+    .char-title { color: #f59e0b; font-size: 12px; margin-top: 3px; font-style: italic; font-weight: 600; }
+    .level-badge { background: linear-gradient(90deg,#7c3aed,#a855f7); color:#fff; font-size:12px; padding:3px 12px; border-radius:20px; display:inline-block; margin-top:6px; font-weight:600; }
+    .streak-badge { background: #1a0800; border: 1px solid #f97316; color: #fb923c; font-size: 12px; padding: 3px 10px; border-radius: 20px; display: inline-block; margin-top: 6px; margin-left: 6px; font-weight: 600; }
+    .edit-btn { background: transparent; border: 1px solid #2a2a4a; color: #9090c0; padding: 5px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; margin-top: 10px; }
+    .edit-btn:hover { border-color: #7c3aed; color: #c4b5fd; }
+
+    /* XP Bar */
+    .xp-section { margin-top: 16px; }
+    .xp-top { display: flex; justify-content: space-between; margin-bottom: 6px; }
+    .xp-title { font-size: 12px; color: #9090c0; font-weight: 600; }
+    .xp-numbers { font-size: 12px; color: #c4b5fd; font-weight: 600; }
+    .xp-bar-bg { background: #1e1e3a; border-radius: 10px; height: 14px; overflow: hidden; border: 1px solid #2a2a4a; }
+    .xp-bar { background: linear-gradient(90deg,#7c3aed,#a855f7,#ec4899); height: 14px; border-radius: 10px; transition: width 0.6s cubic-bezier(.4,0,.2,1); min-width: 4px; }
+    .xp-percent { font-size: 11px; color: #6060aa; margin-top: 4px; text-align: right; }
+
+    /* Stats */
+    .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-top: 16px; }
+    .stat { background: #0a0a1a; border: 1px solid #2a2a4a; border-radius: 12px; padding: 12px; text-align: center; }
+    .stat-val { font-size: 28px; font-weight: 700; color: #c4b5fd; }
+    .stat-name { font-size: 11px; color: #7070aa; margin-top: 3px; text-transform: uppercase; }
+
+    /* Warning Banner */
+    .warning-banner { background: #1a0a00; border: 1px solid #f97316; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; display: none; }
+    .warning-banner.show { display: flex; align-items: center; gap: 12px; }
+    .warning-icon { font-size: 24px; }
+    .warning-title { font-size: 14px; color: #fb923c; font-weight: 600; }
+    .warning-sub { font-size: 12px; color: #7a4a20; margin-top: 3px; }
+
+    /* Quest Sections */
+    .quest-section-title { font-size: 13px; font-weight: 700; color: #c4b5fd; text-transform: uppercase; letter-spacing: 0.06em; margin: 20px 0 10px; display: flex; align-items: center; gap: 8px; }
+    .quest-count { background: #1e1e3a; color: #a78bfa; font-size: 12px; padding: 2px 10px; border-radius: 20px; text-transform: none; letter-spacing: 0; font-weight: 600; }
+    .quest-item { background: #0e0e20; border: 1px solid #2a2a4a; border-radius: 12px; padding: 14px 16px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .quest-item.done { opacity: 0.35; }
+    .quest-title { font-size: 14px; color: #e0e0ff; font-weight: 500; }
+    .quest-xp { font-size: 12px; color: #c4b5fd; background: #1e0a40; border: 1px solid #3a1a7a; padding: 2px 10px; border-radius: 20px; display: inline-block; margin-top: 5px; font-weight: 600; }
+    .quest-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .complete-btn { background: linear-gradient(90deg,#7c3aed,#a855f7); color: white; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .complete-btn:disabled { background: #1e1e3a; color: #4a4a7a; cursor: default; }
+    .delete-btn { background: transparent; border: 1px solid #3a1a1a; color: #7a3a3a; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+    .delete-btn:hover { background: #1a0a0a; border-color: #ef4444; color: #ef4444; }
+
+    /* Add Quest */
+    .add-quest-toggle { background: transparent; border: 2px dashed #3a2a6a; color: #a78bfa; padding: 12px; border-radius: 12px; cursor: pointer; font-size: 14px; width: 100%; margin-bottom: 12px; font-weight: 600; }
+    .add-quest-toggle:hover { border-color: #7c3aed; }
+    .add-quest-form { display: none; background: #0e0e20; border: 1px solid #2a2a4a; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+    .add-quest-form.open { display: block; }
+    .form-label { font-size: 12px; color: #9090c0; margin-bottom: 5px; font-weight: 600; }
+    .form-input { width: 100%; background: #12122a; border: 1px solid #3a3a5a; color: #f0f0ff; padding: 10px 12px; border-radius: 8px; font-size: 14px; margin-bottom: 12px; outline: none; }
+    .form-input:focus { border-color: #7c3aed; }
+    .form-input::placeholder { color: #4a4a7a; }
+    .form-row { display: flex; gap: 8px; }
+    .submit-btn { background: linear-gradient(90deg,#7c3aed,#a855f7); color: white; border: none; padding: 10px; border-radius: 8px; cursor: pointer; font-size: 14px; width: 100%; font-weight: 600; }
+    .reset-btn { background: transparent; border: 1px solid #1e1e3a; color: #5a5a8a; padding: 10px; border-radius: 8px; cursor: pointer; font-size: 12px; width: 100%; margin-top: 10px; }
+    .reset-btn:hover { border-color: #7c3aed; color: #a78bfa; }
+
+    /* Inventory */
+    .rarity-common { border-color: #3a3a5a; }
+    .rarity-uncommon { border-color: #166534; }
+    .rarity-rare { border-color: #1e40af; }
+    .rarity-epic { border-color: #6b21a8; }
+    .rarity-legendary { border-color: #b45309; }
+    .rarity-label-common { color: #9090c0; }
+    .rarity-label-uncommon { color: #4ade80; }
+    .rarity-label-rare { color: #60a5fa; }
+    .rarity-label-epic { color: #c084fc; }
+    .rarity-label-legendary { color: #f59e0b; }
+    .inventory-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 10px; }
+    .inventory-item { background: #0e0e20; border: 1px solid #2a2a4a; border-radius: 12px; padding: 14px; display: flex; align-items: center; gap: 12px; }
+    .inventory-icon { font-size: 30px; }
+    .inventory-name { font-size: 14px; color: #e0e0ff; font-weight: 600; }
+    .inventory-desc { font-size: 11px; color: #6060aa; margin-top: 3px; }
+    .inventory-rarity { font-size: 11px; margin-top: 4px; font-weight: 600; text-transform: capitalize; }
+
+    /* Rewards */
+    .chest-box { text-align: center; padding: 20px 0; }
+    .chest-emoji { font-size: 60px; cursor: pointer; display: block; transition: transform 0.2s; }
+    .chest-emoji:hover { transform: scale(1.1); }
+    .chest-label { font-size: 15px; font-weight: 600; margin-top: 10px; }
+    .chest-sub { font-size: 13px; color: #7070aa; margin-top: 5px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 6px; margin-top: 8px; }
+    .cal-day { background: #0a0a1a; border: 1px solid #1e1e3a; border-radius: 8px; padding: 6px 4px; text-align: center; }
+    .cal-day.today { border-color: #7c3aed; }
+    .cal-emoji { font-size: 14px; }
+    .cal-date { font-size: 9px; color: #5050aa; margin-top: 2px; }
+    .cal-legend { display: flex; gap: 14px; margin-top: 10px; font-size: 11px; color: #6060aa; flex-wrap: wrap; }
+    .xp-history-item { margin-bottom: 12px; }
+    .xp-history-top { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; }
+    .xp-history-date { color: #9090c0; }
+    .xp-history-val { color: #c4b5fd; font-weight: 600; }
+    .xp-history-bar-bg { background: #1e1e3a; border-radius: 6px; height: 8px; overflow: hidden; }
+    .xp-history-bar { background: linear-gradient(90deg,#7c3aed,#a855f7); height: 8px; border-radius: 6px; transition: width 0.5s; }
+    .achievement-item { background: #0e0e20; border: 1px solid #2a1a10; border-radius: 12px; padding: 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 14px; }
+    .achievement-icon { font-size: 32px; }
+    .achievement-title { font-size: 14px; color: #fbbf24; font-weight: 600; }
+    .achievement-desc { font-size: 12px; color: #9a7a40; margin-top: 3px; }
+
+    .empty-state { text-align: center; color: #3a3a6a; padding: 30px; font-size: 13px; }
+    .empty-icon { font-size: 36px; margin-bottom: 10px; }
+
+    /* Modals */
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: none; align-items: center; justify-content: center; z-index: 200; padding: 16px; }
+    .modal-bg.open { display: flex; }
+    .modal { background: #12122a; border: 1px solid #3a3a5a; border-radius: 16px; padding: 24px; width: 100%; max-width: 360px; }
+    .modal h3 { color: #c4b5fd; margin-bottom: 18px; font-size: 17px; font-weight: 700; }
+    .avatar-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 8px; margin-bottom: 16px; }
+    .avatar-opt { font-size: 30px; width: 54px; height: 54px; border-radius: 10px; background: #0a0a1a; border: 2px solid #1e1e3a; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .avatar-opt:hover, .avatar-opt.selected { border-color: #7c3aed; background: #1e0a40; }
+    .modal-save { background: linear-gradient(90deg,#7c3aed,#a855f7); color: white; border: none; padding: 11px; border-radius: 8px; cursor: pointer; font-size: 14px; width: 100%; margin-bottom: 8px; font-weight: 600; }
+    .modal-cancel { background: transparent; border: 1px solid #2a2a4a; color: #9090c0; padding: 11px; border-radius: 8px; cursor: pointer; font-size: 14px; width: 100%; }
+
+    /* Item reveal modal */
+    .item-modal-content { text-align: center; padding: 10px 0; }
+    .item-modal-icon { font-size: 64px; margin-bottom: 12px; }
+    .item-modal-name { font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 6px; }
+    .item-modal-desc { font-size: 14px; color: #9090c0; margin-bottom: 10px; }
+
+    .toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: linear-gradient(90deg,#7c3aed,#a855f7); color: white; padding: 13px 22px; border-radius: 12px; font-size: 14px; display: none; z-index: 999; box-shadow: 0 4px 30px rgba(124,58,237,0.6); text-align: center; max-width: 90vw; font-weight: 600; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <h1>⚔️ Real Life RPG</h1>
+  <p class="subtitle">Complete real tasks. Level up for real.</p>
+
+  <!-- CHARACTER TAB -->
+  <div class="section active" id="section-character">
+    <div class="card">
+      <div class="char-header">
+        <div class="avatar" id="avatar" onclick="openAvatarPicker()">🧙</div>
+        <div>
+          <div class="char-name" id="char-name">Loading...</div>
+          <div class="char-class" id="char-class">—</div>
+          <div class="char-title" id="char-title"></div>
+          <span class="level-badge" id="char-level">Level 1</span>
+          <span class="streak-badge" id="streak-badge">🔥 0 day streak</span>
+          <br>
+          <button class="edit-btn" onclick="openEditModal()">✏️ Edit Character</button>
+        </div>
+      </div>
+      <div class="xp-section">
+        <div class="xp-top">
+          <span class="xp-title">Experience Points</span>
+          <span class="xp-numbers" id="xp-label">0 / 100 XP</span>
+        </div>
+        <div class="xp-bar-bg"><div class="xp-bar" id="xp-bar" style="width:0%"></div></div>
+        <div class="xp-percent" id="xp-percent">0% to next level</div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="stat-val" id="str">10</div><div class="stat-name">⚔️ Strength</div></div>
+        <div class="stat"><div class="stat-val" id="int">10</div><div class="stat-name">🧠 Intel</div></div>
+        <div class="stat"><div class="stat-val" id="end">10</div><div class="stat-name">🏃 Endurance</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Total Progress</div>
+      <div style="font-size:36px;font-weight:700;color:#c4b5fd" id="total-quests">0</div>
+      <div style="font-size:12px;color:#7070aa;margin-top:4px">quests completed</div>
+    </div>
+  </div>
+
+  <!-- QUESTS TAB -->
+  <div class="section" id="section-quests">
+
+    <!-- Low XP Warning Banner -->
+    <div class="warning-banner" id="warning-banner">
+      <div class="warning-icon">⚠️</div>
+      <div>
+        <div class="warning-title">You haven't completed any quests today!</div>
+        <div class="warning-sub">Your streak is at risk — complete a quest to keep it alive!</div>
+      </div>
+    </div>
+
+    <button class="add-quest-toggle" onclick="toggleAddForm()">＋ Add New Quest</button>
+    <div class="add-quest-form" id="add-quest-form">
+      <div class="form-label">Quest Title</div>
+      <input class="form-input" type="text" id="quest-title" placeholder="e.g. Go to the gym">
+      <div class="form-row">
+        <div style="flex:1">
+          <div class="form-label">XP Reward</div>
+          <input class="form-input" type="number" id="quest-xp" placeholder="e.g. 50" min="1" max="500">
+        </div>
+        <div style="flex:1">
+          <div class="form-label">Type</div>
+          <select class="form-input" id="quest-type">
+            <option value="daily">☀️ Daily</option>
+            <option value="side">🗺️ Side Quest</option>
+            <option value="main">👑 Main Quest</option>
+          </select>
+        </div>
+      </div>
+      <button class="submit-btn" onclick="addQuest()">Add Quest</button>
+    </div>
+
+    <div class="quest-section-title"><span>☀️</span> Daily Quests <span class="quest-count" id="daily-count">0/0</span></div>
+    <div id="daily-quests"></div>
+
+    <div class="quest-section-title"><span>🗺️</span> Side Quests <span class="quest-count" id="side-count">0/0</span></div>
+    <div id="side-quests"></div>
+
+    <div class="quest-section-title"><span>👑</span> Main Quests <span class="quest-count" id="main-count">0/0</span></div>
+    <div id="main-quests"></div>
+
+    <button class="reset-btn" onclick="resetQuests()">🔄 Reset daily & side quests for new day</button>
+  </div>
+
+  <!-- REWARDS TAB -->
+  <div class="section" id="section-rewards">
+    <div class="card">
+      <div class="card-title">🎁 Daily Chest</div>
+      <div class="chest-box" id="chest-locked">
+        <span class="chest-emoji" style="filter:grayscale(1);opacity:0.25;cursor:default">📦</span>
+        <div class="chest-label" style="color:#5a5a8a">Chest Locked</div>
+        <div class="chest-sub">Complete all daily quests to unlock!</div>
+      </div>
+      <div class="chest-box" id="chest-ready" style="display:none">
+        <span class="chest-emoji" onclick="claimChest()">📦</span>
+        <div class="chest-label" style="color:#4ade80">Daily Chest Ready!</div>
+        <div class="chest-sub" id="chest-bonus-hint">Tap to open!</div>
+      </div>
+      <div class="chest-box" id="chest-claimed" style="display:none">
+        <span class="chest-emoji" style="cursor:default">🎉</span>
+        <div class="chest-label" style="color:#4ade80">Chest Claimed!</div>
+        <div class="chest-sub">Come back tomorrow!</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🎒 Inventory</div>
+      <div id="inventory-list"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🔥 Streak Calendar — Last 14 Days</div>
+      <div class="cal-grid" id="streak-calendar"></div>
+      <div class="cal-legend">
+        <span>🟣 All dailies done</span>
+        <span>🔵 Partial</span>
+        <span>⬛ No activity</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📈 XP History</div>
+      <div id="xp-history"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🏆 Achievements</div>
+      <div id="achievements-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Nav -->
+<div class="bottom-nav">
+  <button class="nav-btn active" id="nav-character" onclick="switchTab('character')">
+    <span class="icon">🧙</span>Character
+  </button>
+  <button class="nav-btn" id="nav-quests" onclick="switchTab('quests')">
+    <span class="icon">⚔️</span>Quests
+  </button>
+  <button class="nav-btn" id="nav-rewards" onclick="switchTab('rewards')">
+    <span class="icon">🎁</span>Rewards
+  </button>
+</div>
+
+<!-- Avatar Modal -->
+<div class="modal-bg" id="avatar-modal">
+  <div class="modal">
+    <h3>Choose Your Avatar</h3>
+    <div class="avatar-grid" id="avatar-grid"></div>
+    <button class="modal-cancel" onclick="closeAvatarPicker()">Done</button>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-bg" id="edit-modal">
+  <div class="modal">
+    <h3>✏️ Edit Character</h3>
+    <div class="form-label">Character Name</div>
+    <input class="form-input" type="text" id="edit-name" placeholder="Enter your name">
+    <div class="form-label">Class</div>
+    <select class="form-input" id="edit-class">
+      <option value="Warrior">⚔️ Warrior — Fitness focused</option>
+      <option value="Scholar">📚 Scholar — Learning focused</option>
+      <option value="Ninja">🥷 Ninja — Speed & agility</option>
+      <option value="Mage">🧙 Mage — Intelligence focused</option>
+      <option value="Hero">🦸 Hero — All rounder</option>
+    </select>
+    <button class="modal-save" onclick="saveCharacter()">Save Changes</button>
+    <button class="modal-cancel" onclick="closeEditModal()">Cancel</button>
+  </div>
+</div>
+
+<!-- Item Reveal Modal -->
+<div class="modal-bg" id="item-modal">
+  <div class="modal">
+    <h3>🎁 New Item Acquired!</h3>
+    <div class="item-modal-content">
+      <div class="item-modal-icon" id="item-modal-icon">⚔️</div>
+      <div class="item-modal-name" id="item-modal-name">Item Name</div>
+      <div class="item-modal-desc" id="item-modal-desc">Description</div>
+      <div class="inventory-rarity" id="item-modal-rarity"></div>
+    </div>
+    <button class="modal-save" style="margin-top:16px" onclick="closeItemModal()">Awesome!</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const API = "http://localhost:8000";
+  const AVATARS = ["🧙","🥷","🦸","🧝","🐉","🦊","🐺","🦁","🐯","🌙","⚡","🔥","❄️","🌊","🌿","☀️","💀","👑","🔮","🛡️","🗡️","🏹","💪","🧠"];
+  let currentAvatar = localStorage.getItem("rpg-avatar") || "🧙";
+
+  // Titles per class and level
+  const TITLES = {
+    Warrior: { 1:"Recruit", 2:"Squire", 3:"Fighter", 4:"Gladiator", 5:"Champion", 7:"Warlord", 10:"Legendary Warrior" },
+    Scholar: { 1:"Student", 2:"Apprentice", 3:"Scribe", 4:"Sage", 5:"Philosopher", 7:"Archmage", 10:"Grand Scholar" },
+    Ninja:   { 1:"Shadow", 2:"Scout", 3:"Tracker", 4:"Assassin", 5:"Shadow Blade", 7:"Phantom", 10:"Silent Death" },
+    Mage:    { 1:"Novice", 2:"Spellcaster", 3:"Conjurer", 4:"Sorcerer", 5:"Wizard", 7:"Arcane Master", 10:"Grand Mage" },
+    Hero:    { 1:"Wanderer", 2:"Adventurer", 3:"Guardian", 4:"Protector", 5:"Champion", 7:"Legend", 10:"Mythic Hero" },
+  };
+
+  function getTitle(char_class, level) {
+    const titles = TITLES[char_class] || TITLES["Hero"];
+    let title = titles[1];
+    for (const lvl of Object.keys(titles).map(Number).sort((a,b)=>a-b)) {
+      if (level >= lvl) title = titles[lvl];
+    }
+    return title;
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(`section-${tab}`).classList.add('active');
+    document.getElementById(`nav-${tab}`).classList.add('active');
+    if (tab === 'rewards') loadRewards();
+  }
+
+  // Avatar
+  function buildAvatarGrid() {
+    const grid = document.getElementById("avatar-grid");
+    grid.innerHTML = "";
+    AVATARS.forEach(a => {
+      const div = document.createElement("div");
+      div.className = "avatar-opt" + (a === currentAvatar ? " selected" : "");
+      div.textContent = a;
+      div.onclick = () => {
+        currentAvatar = a;
+        localStorage.setItem("rpg-avatar", a);
+        document.getElementById("avatar").textContent = a;
+        document.querySelectorAll(".avatar-opt").forEach(el => el.classList.remove("selected"));
+        div.classList.add("selected");
+      };
+      grid.appendChild(div);
+    });
+  }
+  function openAvatarPicker() { buildAvatarGrid(); document.getElementById("avatar-modal").classList.add("open"); }
+  function closeAvatarPicker() { document.getElementById("avatar-modal").classList.remove("open"); }
+
+  function openEditModal() {
+    document.getElementById("edit-name").value = document.getElementById("char-name").textContent;
+    document.getElementById("edit-modal").classList.add("open");
+  }
+  function closeEditModal() { document.getElementById("edit-modal").classList.remove("open"); }
+
+  async function saveCharacter() {
+    const name = document.getElementById("edit-name").value.trim();
+    const char_class = document.getElementById("edit-class").value;
+    if (!name) { showToast("❌ Enter a name!"); return; }
+    await fetch(`${API}/character`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, char_class })
+    });
+    closeEditModal();
+    showToast("✅ Character updated!");
+    loadCharacter();
+  }
+
+  function openItemModal(item) {
+    document.getElementById("item-modal-icon").textContent = item.icon;
+    document.getElementById("item-modal-name").textContent = item.name;
+    document.getElementById("item-modal-desc").textContent = item.description || "";
+    const rarityEl = document.getElementById("item-modal-rarity");
+    rarityEl.textContent = item.rarity?.toUpperCase();
+    rarityEl.className = `inventory-rarity rarity-label-${item.rarity}`;
+    document.getElementById("item-modal").classList.add("open");
+  }
+  function closeItemModal() { document.getElementById("item-modal").classList.remove("open"); }
+
+  async function loadCharacter() {
+    const res = await fetch(`${API}/character`);
+    const c = await res.json();
+    document.getElementById("avatar").textContent = currentAvatar;
+    document.getElementById("char-name").textContent = c.name;
+    document.getElementById("char-class").textContent = c.char_class;
+    document.getElementById("char-title").textContent = `"${getTitle(c.char_class, c.level)}"`;
+    document.getElementById("char-level").textContent = `Level ${c.level}`;
+    document.getElementById("streak-badge").textContent = `🔥 ${c.streak} day streak`;
+    document.getElementById("str").textContent = c.strength;
+    document.getElementById("int").textContent = c.intelligence;
+    document.getElementById("end").textContent = c.endurance;
+    document.getElementById("total-quests").textContent = c.total_quests_completed;
+    const pct = Math.round((c.xp / c.xp_to_next) * 100);
+    document.getElementById("xp-bar").style.width = pct + "%";
+    document.getElementById("xp-label").textContent = `${c.xp} / ${c.xp_to_next} XP`;
+    document.getElementById("xp-percent").textContent = `${pct}% to next level`;
+  }
+
+  async function loadQuests() {
+    const res = await fetch(`${API}/quests`);
+    const quests = await res.json();
+    const daily = quests.filter(q => q.quest_type === "daily");
+    const side = quests.filter(q => q.quest_type === "side");
+    const main = quests.filter(q => q.quest_type === "main");
+
+    document.getElementById("daily-count").textContent = `${daily.filter(q=>q.completed).length}/${daily.length}`;
+    document.getElementById("side-count").textContent = `${side.filter(q=>q.completed).length}/${side.length}`;
+    document.getElementById("main-count").textContent = `${main.filter(q=>q.completed).length}/${main.length}`;
+
+    renderQuests("daily-quests", daily);
+    renderQuests("side-quests", side);
+    renderQuests("main-quests", main);
+
+    // Warning banner — show if no quests completed today
+    const anyDone = quests.some(q => q.completed);
+    const banner = document.getElementById("warning-banner");
+    if (!anyDone) banner.classList.add("show");
+    else banner.classList.remove("show");
+  }
+
+  function renderQuests(id, quests) {
+    const el = document.getElementById(id);
+    if (quests.length === 0) {
+      el.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div>No quests yet!</div>`;
+      return;
+    }
+    el.innerHTML = quests.map(q => `
+      <div class="quest-item ${q.completed ? 'done' : ''}">
+        <div>
+          <div class="quest-title">${q.title}</div>
+          <span class="quest-xp">+${q.xp_reward} XP</span>
+        </div>
+        <div class="quest-actions">
+          <button class="complete-btn" onclick="completeQuest(${q.id})" ${q.completed ? 'disabled' : ''}>
+            ${q.completed ? '✓' : 'Complete'}
+          </button>
+          <button class="delete-btn" onclick="deleteQuest(${q.id})" title="Delete quest">🗑️</button>
+        </div>
+      </div>`).join("");
+  }
+
+  async function completeQuest(id) {
+    const res = await fetch(`${API}/complete-quest/${id}`, { method: "POST" });
+    const data = await res.json();
+    let msg = "✅ Quest complete! XP gained!";
+    if (data.leveled_up) msg = "🎉 LEVEL UP! You got stronger!";
+    if (data.all_dailies_done) msg = "🌟 All dailies done! Open your chest in Rewards!";
+    if (data.new_achievements?.length > 0) msg += ` 🏆 ${data.new_achievements[0].title}!`;
+    showToast(msg);
+    if (data.new_item) setTimeout(() => openItemModal(data.new_item), 1200);
+    loadCharacter();
+    loadQuests();
+  }
+
+  async function deleteQuest(id) {
+    await fetch(`${API}/quests/${id}`, { method: "DELETE" });
+    showToast("🗑️ Quest deleted!");
+    loadQuests();
+  }
+
+  function toggleAddForm() {
+    document.getElementById("add-quest-form").classList.toggle("open");
+  }
+
+  async function addQuest() {
+    const title = document.getElementById("quest-title").value.trim();
+    const xp_reward = parseInt(document.getElementById("quest-xp").value);
+    const quest_type = document.getElementById("quest-type").value;
+    if (!title || !xp_reward) { showToast("❌ Fill in all fields!"); return; }
+    await fetch(`${API}/quests`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title, xp_reward, quest_type })
+    });
+    document.getElementById("quest-title").value = "";
+    document.getElementById("quest-xp").value = "";
+    toggleAddForm();
+    showToast("⚔️ New quest added!");
+    loadQuests();
+  }
+
+  async function loadRewards() {
+    const [logRes, achRes, invRes] = await Promise.all([
+      fetch(`${API}/daily-log`),
+      fetch(`${API}/achievements`),
+      fetch(`${API}/inventory`)
+    ]);
+    const logs = await logRes.json();
+    const achievements = await achRes.json();
+    const inventory = await invRes.json();
+
+    // Chest
+    const todayStr = new Date().toISOString().split('T')[0];
+    const todayLog = logs.find(l => l.date === todayStr);
+    document.getElementById("chest-locked").style.display = "none";
+    document.getElementById("chest-ready").style.display = "none";
+    document.getElementById("chest-claimed").style.display = "none";
+    if (!todayLog || !todayLog.all_dailies_done) {
+      document.getElementById("chest-locked").style.display = "block";
+    } else if (todayLog.chest_claimed) {
+      document.getElementById("chest-claimed").style.display = "block";
+    } else {
+      document.getElementById("chest-ready").style.display = "block";
+      const charRes = await fetch(`${API}/character`);
+      const char = await charRes.json();
+      const bonus = 50 + (char.streak * 10);
+      document.getElementById("chest-bonus-hint").textContent = `Tap to claim +${bonus} bonus XP + a random item!`;
+    }
+
+    // Inventory
+    const invEl = document.getElementById("inventory-list");
+    if (inventory.length === 0) {
+      invEl.innerHTML = `<div class="empty-state"><div class="empty-icon">🎒</div>Level up or claim chests to earn items!</div>`;
+    } else {
+      invEl.innerHTML = `<div class="inventory-grid">` + inventory.map(item => `
+        <div class="inventory-item rarity-${item.rarity}">
+          <div class="inventory-icon">${item.icon}</div>
+          <div>
+            <div class="inventory-name">${item.name}</div>
+            <div class="inventory-desc">${item.description}</div>
+            <div class="inventory-rarity rarity-label-${item.rarity}">${item.rarity?.toUpperCase()}</div>
+          </div>
+        </div>`).join("") + `</div>`;
+    }
+
+    // Streak Calendar
+    const cal = document.getElementById("streak-calendar");
+    cal.innerHTML = "";
+    const today = new Date();
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - i);
+      const dateStr = d.toISOString().split('T')[0];
+      const log = logs.find(l => l.date === dateStr);
+      const isToday = i === 0;
+      let emoji = "⬛", bg = "#0a0a1a";
+      if (log) { emoji = log.all_dailies_done ? "🟣" : "🔵"; bg = log.all_dailies_done ? "#1a0a40" : "#0a1a2a"; }
+      cal.innerHTML += `<div class="cal-day ${isToday?'today':''}" style="background:${bg}"><div class="cal-emoji">${emoji}</div><div class="cal-date">${d.getDate()}/${d.getMonth()+1}</div></div>`;
+    }
+
+    // XP History
+    const xpEl = document.getElementById("xp-history");
+    if (logs.length === 0) {
+      xpEl.innerHTML = `<div class="empty-state"><div class="empty-icon">📈</div>No XP yet!</div>`;
+    } else {
+      const maxXp = Math.max(...logs.map(l => l.xp_earned), 1);
+      xpEl.innerHTML = logs.slice(0,10).map(l => `
+        <div class="xp-history-item">
+          <div class="xp-history-top">
+            <span class="xp-history-date">${l.date}</span>
+            <span class="xp-history-val">+${l.xp_earned} XP · ${l.quests_completed} quests</span>
+          </div>
+          <div class="xp-history-bar-bg"><div class="xp-history-bar" style="width:${Math.round((l.xp_earned/maxXp)*100)}%"></div></div>
+        </div>`).join("");
+    }
+
+    // Achievements
+    const achEl = document.getElementById("achievements-list");
+    if (achievements.length === 0) {
+      achEl.innerHTML = `<div class="empty-state"><div class="empty-icon">🏆</div>Complete quests to earn achievements!</div>`;
+    } else {
+      achEl.innerHTML = achievements.map(a => `
+        <div class="achievement-item">
+          <div class="achievement-icon">${a.icon}</div>
+          <div>
+            <div class="achievement-title">${a.title}</div>
+            <div class="achievement-desc">${a.description}</div>
+          </div>
+        </div>`).join("");
+    }
+  }
+
+  async function claimChest() {
+    const res = await fetch(`${API}/claim-chest`, { method: "POST" });
+    const data = await res.json();
+    if (data.success) {
+      showToast(`🎁 Chest opened! +${data.bonus_xp} Bonus XP!`);
+      if (data.item) setTimeout(() => openItemModal(data.item), 800);
+      setTimeout(() => loadRewards(), 1200);
+      loadCharacter();
+    } else {
+      showToast("❌ " + data.message);
+    }
+  }
+
+  async function resetQuests() {
+    await fetch(`${API}/reset-quests`, { method: "POST" });
+    showToast("🔄 Quests reset for a new day!");
+    loadQuests();
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    setTimeout(() => t.style.display = "none", 4000);
+  }
+
+  loadCharacter();
+  loadQuests();
+</script>
+</body>
+</html>
